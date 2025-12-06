@@ -25,6 +25,8 @@ class QobuxApp {
   private static readonly MENU_NEXT = 'Next Track';
   private static readonly MENU_PREVIOUS = 'Previous Track';
   private static readonly MENU_NOTIFICATIONS = 'Notifications';
+  private static readonly MENU_MINIMIZETOTRAY = 'Minimize to tray';
+  private static readonly MENU_CLOSETOTRAY = 'Close to tray';
   private static readonly MENU_QUIT = 'Quit';
   private static readonly TRAY_TOOLTIP = 'Qobux - Qobuz Desktop Client';
 
@@ -40,7 +42,11 @@ class QobuxApp {
 
   private mainWindow: BrowserWindow | null = null;
   private tray: Tray | null = null;
-  private settings: AppSettings = { notificationsEnabled: true };
+  private settings: AppSettings = { 
+    notificationsEnabled: true,
+    minimizeToTray: true,
+    closeToTray: true,
+  };
   private settingsPath!: string;
 
   constructor() {
@@ -190,7 +196,7 @@ class QobuxApp {
 
     // Handle minimize to tray
     this.mainWindow.on('minimize' as any, (event: Electron.Event) => {
-      if (this.tray) {
+      if (this.tray && this.settings.minimizeToTray) {
         event.preventDefault();
         this.mainWindow?.hide();
       }
@@ -198,7 +204,7 @@ class QobuxApp {
 
     // Handle close to tray
     this.mainWindow.on('close', (event: Electron.Event) => {
-      if (this.tray && !app.isQuiting) {
+      if (this.tray && !app.isQuiting && this.settings.closeToTray) {
         event.preventDefault();
         this.mainWindow?.hide();
       }
@@ -331,6 +337,26 @@ class QobuxApp {
         checked: this.settings.notificationsEnabled,
         click: () => {
           this.settings.notificationsEnabled = !this.settings.notificationsEnabled;
+          this.saveSettings();
+          this.updateTrayMenu(); // Refresh menu to show new state
+        }
+      },
+      {
+        label: QobuxApp.MENU_MINIMIZETOTRAY,
+        type: 'checkbox' as const,
+        checked: this.settings.minimizeToTray,
+        click: () => {
+          this.settings.minimizeToTray = !this.settings.minimizeToTray;
+          this.saveSettings();
+          this.updateTrayMenu(); // Refresh menu to show new state
+        }
+      },
+      {
+        label: QobuxApp.MENU_CLOSETOTRAY,
+        type: 'checkbox' as const,
+        checked: this.settings.closeToTray,
+        click: () => {
+          this.settings.closeToTray = !this.settings.closeToTray;
           this.saveSettings();
           this.updateTrayMenu(); // Refresh menu to show new state
         }
